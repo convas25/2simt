@@ -16,6 +16,7 @@ import rv32i_types::*;
     output  logic   [31:0]  dmem_wdata,
     input   logic           dmem_resp
 );
+
 logic global_stall, imem_stall, dmem_stall, dresp_check;
 logic [31:0] pc, pc_next;
 logic branch_taken;

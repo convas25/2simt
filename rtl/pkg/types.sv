@@ -1,4 +1,13 @@
 package rv32i_types;
+
+    localparam int NUM_LANES = 4;
+    localparam int NUM_WARPS = 4;
+    localparam int WARP_ID_W = (NUM_WARPS > 1) ? $clog2(NUM_WARPS) : 1;
+
+    typedef logic [WARP_ID_W-1:0] warp_id_t;
+    typedef logic [NUM_LANES-1:0] lane_mask_t;
+    typedef logic [NUM_LANES-1:0][31:0] lane_word_t;
+
     typedef enum logic [6:0] {
         op_b_lui       = 7'b0110111, // load upper immediate (U type)
         op_b_auipc     = 7'b0010111, // add upper immediate PC (U type)
@@ -8,7 +17,8 @@ package rv32i_types;
         op_b_load      = 7'b0000011, // load (I type)
         op_b_store     = 7'b0100011, // store (S type)
         op_b_imm       = 7'b0010011, // arith ops with register/immediate operands (I type)
-        op_b_reg       = 7'b0110011  // arith ops with register operands (R type)
+        op_b_reg       = 7'b0110011,  // arith ops with register operands (R type)
+        op_b_vortex    = 7'b0001011   // vortex opcode
     } rv32i_opcode;
 
     typedef enum logic [2:0] {
@@ -57,6 +67,14 @@ package rv32i_types;
     } branch_f3_t;
 
     typedef enum logic [2:0] {
+        simt_f3_tmc    = 3'b000,
+        simt_f3_wspawn = 3'b001,
+        simt_f3_split  = 3'b010,
+        simt_f3_join   = 3'b011,
+        simt_f3_bar    = 3'b100
+    } simt_f3_t;
+
+    typedef enum logic [2:0] {
         alu_op_add     = 3'b000,
         alu_op_sll     = 3'b001,
         alu_op_sra     = 3'b010,
@@ -72,6 +90,9 @@ package rv32i_types;
             logic [31:0] instruction;
             logic [31:0] pc, next_pc;
             logic valid;
+            //gpu signals
+            warp_id_t warp_id;
+            lane_mask_t active_mask;
         } if_id_t;
 
         typedef struct packed {
@@ -85,6 +106,9 @@ package rv32i_types;
             alu_m2_sel_t alu_m2_sel;
             logic regf_we;
             rv32i_opcode opcode;
+            //gpu signals
+            warp_id_t warp_id;
+            lane_mask_t active_mask;
         } id_ex_t;
 
         typedef struct packed {
@@ -101,6 +125,9 @@ package rv32i_types;
             logic [31:0] store_data;
             logic cmp_en;
             rv32i_opcode opcode;
+            //gpu signals
+            warp_id_t warp_id;
+            lane_mask_t active_mask;
         } ex_mem_t;
 
         typedef struct packed {
@@ -116,8 +143,15 @@ package rv32i_types;
             logic [3:0] dmem_rmask, dmem_wmask;
             logic [31:0] store_data, dmem_rdata;
             logic [31:0] load_data;
-            //memory signals
+            //gpu signals
+            warp_id_t warp_id;
+            lane_mask_t active_mask;
         } mem_wb_t;
-
-
+    
+        typedef struct packed {
+            logic valid;
+            logic stalled;
+            logic [31:0] pc;
+            lane_mask_t active_mask;
+        } warp_state_t;
 endpackage : rv32i_types

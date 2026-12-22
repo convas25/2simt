@@ -1,3 +1,9 @@
 build
 .sconsign.dblite
 *.pyc
+__pycache__/
+obj_dir/
+*.vcd
+*.fst
+core
+core.*
