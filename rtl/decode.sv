@@ -146,6 +146,8 @@ endcase
     id_ex_next.imm_val = imm_val;
     id_ex_next.regf_we = reg_we & if_id.valid;
     id_ex_next.opcode = opcode;
+    id_ex_next.active_mask = if_id.active_mask;
+    id_ex_next.warp_id = if_id.warp_id;
 end
 
 endmodule : decode

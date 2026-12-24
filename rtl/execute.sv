@@ -36,22 +36,25 @@ import rv32i_types::*;
   assign funct7 = inst[31:25];
   assign imm_val = id_ex.imm_val;
   assign pc = id_ex.pc;
-  
+
 alu_m1_sel_t m1;
     assign m1 = id_ex.alu_m1_sel;
 
 alu_m2_sel_t m2;
     assign m2 = id_ex.alu_m2_sel;
+
 logic [31:0] op1;
 logic [31:0] op2;
 logic [31:0] rs2_vnew, rs1_vnew;
 always_comb begin
   unique case (m1)
     rs1_out: begin
-      if(ex_mem.valid && (ex_mem_regwe == 1) && (ex_mem_rds != 0) && (ex_mem_rds == id_ex.rs1_s)) begin
+      if(ex_mem.valid && (ex_mem_regwe == 1) && (ex_mem_rds != 0)
+      && (ex_mem_rds == id_ex.rs1_s) && (ex_mem.warp_id == id_ex.warp_id)) begin
         rs1_vnew = ex_mem_rdv;
         op1 = ex_mem_rdv;
-      end else if(mem_wb.valid && (mem_wb_regwe == 1) && (mem_wb_rds != 0) && (mem_wb_rds == id_ex.rs1_s)) begin
+      end else if(mem_wb.valid && (mem_wb_regwe == 1) && (mem_wb_rds != 0)
+      && (mem_wb_rds == id_ex.rs1_s) && (mem_wb.warp_id == id_ex.warp_id)) begin
         rs1_vnew = mem_wb_rdv;
         op1 = mem_wb_rdv;
       end else begin
@@ -74,10 +77,12 @@ always_comb begin
   endcase
   unique case (m2)
     rs2_out: begin
-      if(ex_mem.valid && (ex_mem_regwe == 1) && (ex_mem_rds != 0) && (ex_mem_rds == id_ex.rs2_s)) begin
+      if(ex_mem.valid && (ex_mem_regwe == 1) && (ex_mem_rds != 0)
+      && (ex_mem_rds == id_ex.rs2_s) && (ex_mem.warp_id == id_ex.warp_id)) begin
         rs2_vnew = ex_mem_rdv;
         op2 = ex_mem_rdv;
-      end else if(mem_wb.valid && (mem_wb_regwe == 1) && (mem_wb_rds != 0) && (mem_wb_rds == id_ex.rs2_s)) begin
+      end else if(mem_wb.valid && (mem_wb_regwe == 1) && (mem_wb_rds != 0)
+      && (mem_wb_rds == id_ex.rs2_s) && (mem_wb.warp_id == id_ex.warp_id)) begin
         rs2_vnew = mem_wb_rdv;
         op2 = mem_wb_rdv;
       end else begin
@@ -87,9 +92,11 @@ always_comb begin
     end
     imm_out: begin
       op2 = imm_val;
-      if(ex_mem.valid && (ex_mem_regwe == 1) && (ex_mem_rds != 0) && (ex_mem_rds == id_ex.rs2_s)) begin
+      if(ex_mem.valid && (ex_mem_regwe == 1) && (ex_mem_rds != 0)
+      && (ex_mem_rds == id_ex.rs2_s) && (ex_mem.warp_id == id_ex.warp_id)) begin
         rs2_vnew = ex_mem_rdv;
-      end else if(mem_wb.valid && (mem_wb_regwe == 1) && (mem_wb_rds != 0) && (mem_wb_rds == id_ex.rs2_s)) begin
+      end else if(mem_wb.valid && (mem_wb_regwe == 1) && (mem_wb_rds != 0)
+      && (mem_wb_rds == id_ex.rs2_s) && (mem_wb.warp_id == id_ex.warp_id)) begin
         rs2_vnew = mem_wb_rdv;
       end else begin
         rs2_vnew = rs2_v;
@@ -284,6 +291,8 @@ always_comb begin
     ex_mem_next.mem_check = mem_check;
     ex_mem_next.cmp_en = cmp_en;
     ex_mem_next.opcode = opcode;
+    ex_mem_next.active_mask = id_ex.active_mask;
+    ex_mem_next.warp_id = id_ex.warp_id;
 end
 
 endmodule : execute

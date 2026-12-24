@@ -5,4 +5,5 @@ rtl/decode.sv
 rtl/execute.sv
 rtl/memory.sv
 rtl/writeback.sv
-rtl/cpu.sv
+rtl/gpu.sv
+rtl/warp_control.sv

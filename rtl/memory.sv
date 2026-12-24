@@ -78,6 +78,8 @@ always_comb begin
     mem_wb_next.store_data = ex_mem.store_data;
     mem_wb_next.load_data = load_data;
     mem_wb_next.dmem_rdata = choose_rdata;
+    mem_wb_next.active_mask = ex_mem.active_mask;
+    mem_wb_next.warp_id = ex_mem.warp_id;
 end
 
 
