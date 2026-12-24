@@ -5,7 +5,11 @@ import rv32i_types::*;
     output  ex_mem_t ex_mem_next,
     input ex_mem_t ex_mem,
     input mem_wb_t mem_wb,
-    input [31:0] rs1_v, rs2_v
+    input logic [31:0] rs1_v, rs2_v,
+    output logic [31:0] wspawn_count, wspawn_pc,
+    output logic wspawn_en, tmc_en,
+    output lane_mask_t tmc_mask
+
 );
 
   logic [31:0] wb_data, alu_result;
@@ -124,6 +128,11 @@ always_comb begin
     mem_wmask = 4'd0;
     mem_wdata = '0;
     mem_check = '0;
+    wspawn_en = '0;
+    wspawn_pc = '0;
+    wspawn_count = '0;
+    tmc_en = '0;
+    tmc_mask = '0;
     unique case (opcode)
       op_b_reg: begin // R-type
         unique case (arith_f3_t'(funct3))
@@ -225,6 +234,30 @@ always_comb begin
       op_b_auipc: begin
         aluop = alu_op_add;
       end
+
+      op_b_vortex: begin
+        // add support for new instructions based on funct3
+        unique case (simt_f3_t'(funct3))
+          simt_f3_tmc: begin
+            tmc_en = id_ex.valid;
+            tmc_mask = lane_mask_t'(op1);
+          end
+          simt_f3_wspawn: begin
+            wspawn_en = id_ex.valid;
+            wspawn_count = op1;
+            wspawn_pc = op2;
+          end
+          simt_f3_join: begin
+          end
+          simt_f3_split: begin
+          end
+          simt_f3_bar: begin
+          end
+          default: begin
+          end
+        endcase
+      end
+
 
       default: begin
         aluop = alu_op_add;

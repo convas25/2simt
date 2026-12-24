@@ -72,6 +72,15 @@ always_comb begin
             rs1_s  = inst[19:15];
             rs2_s  = inst[24:20];
         end
+        op_b_vortex: begin
+        // target this convention:
+        // rs1_v: num warps to spawn
+        // rs2_v: starting pc
+        // rd: unused
+            imm_val = '0;
+            rs1_s  = inst[19:15];
+            rs2_s  = inst[24:20];
+        end
         default: begin
             imm_val = i_imm;
             rs1_s  = inst[19:15];
@@ -88,6 +97,7 @@ always_comb begin
     op_b_jal: reg_we = 1'b1;
     op_b_jalr: reg_we = 1'b1;
     op_b_br: reg_we = 1'b0;
+    op_b_vortex: reg_we = 1'b0;
     default:   reg_we = 1'b0;
   endcase
 end
@@ -135,6 +145,10 @@ always_comb begin
         id_ex_next.alu_m2_sel = imm_out;
     end
     op_b_br: begin // B-type
+        id_ex_next.alu_m1_sel = rs1_out;
+        id_ex_next.alu_m2_sel = rs2_out;
+    end
+    op_b_vortex: begin // Vortex
         id_ex_next.alu_m1_sel = rs1_out;
         id_ex_next.alu_m2_sel = rs2_out;
     end

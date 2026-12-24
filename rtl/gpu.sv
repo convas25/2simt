@@ -1,4 +1,4 @@
-module cpu
+module gpu
 import rv32i_types::*;
 (
     input   logic           clk,
@@ -24,13 +24,20 @@ logic [4:0]   rs1_s, rs2_s, rd_s;
 logic [31:0]  rs1_v, rs2_v;
 logic [31:0] wb_data, latched_rdata;
 logic load_hazard;
+// pipeline register declarations
 if_id_t if_id, if_id_next;
 id_ex_t id_ex, id_ex_next;
 ex_mem_t ex_mem, ex_mem_next;
 mem_wb_t mem_wb, mem_wb_next;
+// current warp declarations
 warp_id_t s_warp_id;
 warp_state_t s_warp_state;
 logic s_warp_ready;
+// execute routing for simt instructions
+logic [31:0] wspawn_count, wspawn_pc;
+logic wspawn_en, tmc_en;
+lane_mask_t tmc_mask;
+
 
 assign load_hazard = (id_ex.valid && if_id.valid &&
     (id_ex.warp_id == if_id.warp_id) && (id_ex.opcode == op_b_load)) &&
@@ -127,7 +134,12 @@ execute s_execute (
     .id_ex      (id_ex),
     .ex_mem_next(ex_mem_next),
     .ex_mem(ex_mem),
-    .mem_wb(mem_wb)
+    .mem_wb(mem_wb),
+    .wspawn_count(wspawn_count),
+    .wspawn_pc(wspawn_pc),
+    .wspawn_en(wspawn_en),
+    .tmc_en(tmc_en),
+    .tmc_mask(tmc_mask)
 );
 memory s_memory (
     .dmem_addr  (dmem_addr),
@@ -156,6 +168,11 @@ warp_control warp_controller (
     .next_pc(w_pc_next),
     .selected_warp_state(s_warp_state),
     .selected_warp_id(s_warp_id),
-    .selected_warp_ready(s_warp_ready)
+    .selected_warp_ready(s_warp_ready),
+    .wspawn_count(wspawn_count),
+    .wspawn_pc(wspawn_pc),
+    .wspawn_en(wspawn_en),
+    .tmc_en(tmc_en),
+    .tmc_mask(tmc_mask)
 );
 endmodule : gpu

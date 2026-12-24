@@ -7,7 +7,10 @@ import rv32i_types::*;
     input logic [31:0] next_pc,
     output warp_state_t selected_warp_state,
     output warp_id_t selected_warp_id,
-    output logic selected_warp_ready
+    output logic selected_warp_ready,
+    input logic [31:0] wspawn_count, wspawn_pc,
+    input logic wspawn_en, tmc_en,
+    input lane_mask_t tmc_mask
 );
     warp_state_t warps [NUM_WARPS];
     // round robin arbitration for warp selection
@@ -61,6 +64,22 @@ import rv32i_types::*;
             if(completed) begin
                 warps[completed_warp_id].pc <= next_pc;
                 warps[completed_warp_id].stalled <= '0;
+                if(wspawn_en) begin
+                    for(int unsignedi = 1; i < NUM_WARPS; i++) begin
+                        if(i < wspawn_count) begin
+                            if(warps[i].valid == '0) begin
+                                warps[i].valid <= '1;
+                                warps[i].stalled <= '0;
+                                warps[i].pc <= wspawn_pc;
+                                warps[i].active_mask <= lane_mask_t'(1);
+                            end
+                        end
+                    end
+                end
+                if(tmc_en) begin
+                    if(tmc_mask == '0) warps[completed_warp_id].valid <= '0;
+                    warps[completed_warp_id].active_mask <= tmc_mask;
+                end
             end
         end
     end

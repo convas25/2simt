@@ -12,7 +12,7 @@ import rv32i_types::*;
     input lane_mask_t active_mask,
     output logic accept
 );
-typedef enum [1:0] {
+typedef enum logic [1:0] {
     IDLE, WAITING, HOLDING
 } state_t;
 
