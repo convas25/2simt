@@ -1,0 +1,67 @@
+module warp_control
+import rv32i_types::*;
+(
+    input clk, rst,
+    input logic accept, completed,
+    input warp_id_t completed_warp_id,
+    input logic [31:0] next_pc,
+    output warp_state_t selected_warp_state,
+    output warp_id_t selected_warp_id,
+    output logic selected_warp_ready
+);
+    warp_state_t warps [NUM_WARPS];
+    // round robin arbitration for warp selection
+    warp_id_t next_start;
+    int unsigned candidate;
+    always_comb begin
+        selected_warp_ready = 1'b0;
+        selected_warp_id = '0;
+        selected_warp_state = '0;
+        candidate = 0;
+        for (int offset = 0; offset < NUM_WARPS; offset++) begin
+            candidate = (int'(next_start) + offset) % NUM_WARPS;
+            if (!selected_warp_ready && warps[candidate].valid
+                && !warps[candidate].stalled
+                && (|warps[candidate].active_mask)) begin
+                selected_warp_ready = 1'b1;
+                selected_warp_id = warp_id_t'(candidate);
+                selected_warp_state = warps[candidate];
+            end
+        end
+    end
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            next_start <= '0;
+        end else if (selected_warp_ready && accept) begin
+            if (selected_warp_id == warp_id_t'(NUM_WARPS - 1))
+                next_start <= '0;
+            else
+                next_start <= selected_warp_id + warp_id_t'(1);
+        end
+    end
+    always_ff @(posedge clk) begin
+        // reset behavior: warp 0 is valid and gets starting pc 0xaaaaa000
+        // all others are zeroed out
+        if(rst) begin
+            for(int i = 0; i < NUM_WARPS; i++) begin
+                if(i == 0) begin
+                    warps[i].valid <= '1;
+                    warps[i].stalled <= '0;
+                    warps[i].pc <= 32'haaaaa000;
+                    warps[i].active_mask <= lane_mask_t'(1);
+                end else begin
+                    warps[i].valid <= '0;
+                    warps[i].stalled <= '0;
+                    warps[i].pc <= 32'h00000000;
+                    warps[i].active_mask <= lane_mask_t'(0);
+                end
+            end
+        end else begin
+            if(selected_warp_ready && accept) warps[selected_warp_id].stalled <= '1;
+            if(completed) begin
+                warps[completed_warp_id].pc <= next_pc;
+                warps[completed_warp_id].stalled <= '0;
+            end
+        end
+    end
+endmodule : warp_control
