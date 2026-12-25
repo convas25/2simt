@@ -300,6 +300,13 @@ always_comb begin
       op_b_jalr:  wb_data = pc + 32'd4; 
       op_b_br:    wb_data = '0;
       op_b_reg, op_b_imm, op_b_auipc: wb_data = (use_cmpop) ? cmp_res : alu_result;
+      op_b_vortex: begin
+        unique case(simt_f3_t'(funct3))
+          simt_f3_wid: wb_data = 32'(id_ex.warp_id);
+          simt_f3_lid: wb_data = '0;
+          default: wb_data = '0;
+        endcase
+      end
       default:    wb_data = '0;
     endcase
   end

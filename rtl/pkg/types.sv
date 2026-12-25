@@ -67,11 +67,13 @@ package rv32i_types;
     } branch_f3_t;
 
     typedef enum logic [2:0] {
-        simt_f3_tmc    = 3'b000,
-        simt_f3_wspawn = 3'b001,
-        simt_f3_split  = 3'b010,
-        simt_f3_join   = 3'b011,
-        simt_f3_bar    = 3'b100
+        simt_f3_tmc    = 3'b000, // controls thread masks
+        simt_f3_wspawn = 3'b001, // spawns an amount of threads 
+        simt_f3_split  = 3'b010, // prepares for branch divergence
+        simt_f3_join   = 3'b011, // reconverge divergent threads
+        simt_f3_bar    = 3'b100, // synchronize warps
+        simt_f3_wid    = 3'b101, // read warp id
+        simt_f3_lid    = 3'b110 // read lane id
     } simt_f3_t;
 
     typedef enum logic [2:0] {

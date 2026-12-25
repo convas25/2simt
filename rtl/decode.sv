@@ -11,10 +11,12 @@ logic [31:0] inst;
 rv32i_opcode opcode;
 logic [31:0] i_imm, u_imm, s_imm, j_imm, b_imm;
 logic reg_we;
+logic [2:0] funct3;
 logic [31:0] imm_val;
 
 
 assign inst = if_id.instruction;
+assign funct3 = inst[14:12];
 assign pc = if_id.pc;
 assign opcode = rv32i_opcode'(inst[6:0]);
 assign rd_s   = inst[11:7];
@@ -78,8 +80,24 @@ always_comb begin
         // rs2_v: starting pc
         // rd: unused
             imm_val = '0;
-            rs1_s  = inst[19:15];
-            rs2_s  = inst[24:20];
+            unique case(simt_f3_t'(funct3))
+                simt_f3_wspawn: begin
+                    rs1_s  = inst[19:15];
+                    rs2_s  = inst[24:20];
+                end
+                simt_f3_tmc: begin
+                    rs1_s  = inst[19:15];
+                    rs2_s  = '0;
+                end
+                simt_f3_wid, simt_f3_lid: begin
+                    rs1_s  = '0;
+                    rs2_s  = '0;
+                end
+                default: begin
+                    rs1_s  = inst[19:15];
+                    rs2_s  = inst[24:20];
+                end
+            endcase
         end
         default: begin
             imm_val = i_imm;
@@ -97,7 +115,10 @@ always_comb begin
     op_b_jal: reg_we = 1'b1;
     op_b_jalr: reg_we = 1'b1;
     op_b_br: reg_we = 1'b0;
-    op_b_vortex: reg_we = 1'b0;
+    op_b_vortex: begin
+        if(funct3 == simt_f3_wid || funct3 == simt_f3_lid) reg_we = 1'b1;
+        else reg_we = 1'b0;
+    end
     default:   reg_we = 1'b0;
   endcase
 end

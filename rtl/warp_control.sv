@@ -65,7 +65,7 @@ import rv32i_types::*;
                 warps[completed_warp_id].pc <= next_pc;
                 warps[completed_warp_id].stalled <= '0;
                 if(wspawn_en) begin
-                    for(int unsigned = 1; i < NUM_WARPS; i++) begin
+                    for(int unsigned i = 1; i < NUM_WARPS; i++) begin
                         if(i < wspawn_count) begin
                             if(warps[i].valid == '0) begin
                                 warps[i].valid <= '1;
