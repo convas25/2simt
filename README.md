@@ -1,6 +1,6 @@
 # 2SIMT Architecture
 
-**Project status — Planning phase**
+**Project status - In Progress**
 
 2SIMT is a proposed four-lane RISC-V SIMT core. Four resident warps would share a single pipeline capable of issuing one warp instruction per cycle.
 
