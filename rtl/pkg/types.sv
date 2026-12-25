@@ -6,6 +6,7 @@ package rv32i_types;
 
     typedef logic [WARP_ID_W-1:0] warp_id_t;
     typedef logic [NUM_LANES-1:0] lane_mask_t;
+    typedef logic [NUM_LANES-1:0][3:0] lane_byte_mask_t;
     typedef logic [NUM_LANES-1:0][31:0] lane_word_t;
 
     typedef enum logic [6:0] {
@@ -119,13 +120,14 @@ package rv32i_types;
             logic valid;
             //decode signals
             logic [4:0] rs1_s, rs2_s, rd_s;
-            logic [31:0] rs1_v, rs2_v;
+            // extend stuff to 4 lanes if not shared between lanes
+            lane_word_t rs1_v, rs2_v;
             //execute signals
-            logic [31:0] wb_data, mem_addr, eff_addr;
+            lane_word_t wb_data, mem_addr, eff_addr;
             logic regf_we, mem_check;
-            logic [3:0] dmem_rmask, dmem_wmask;
-            logic [31:0] store_data;
-            logic cmp_en;
+            lane_byte_mask_t dmem_rmask, dmem_wmask;
+            lane_word_t store_data;
+            lane_mask_t cmp_en;
             rv32i_opcode opcode;
             //gpu signals
             warp_id_t warp_id;
@@ -138,13 +140,13 @@ package rv32i_types;
             logic valid;
             //decode signals
             logic [4:0] rs1_s, rs2_s, rd_s;
-            logic [31:0] rs1_v, rs2_v;
+            lane_word_t rs1_v, rs2_v;
             //execute signals
-            logic [31:0] wb_data, mem_addr;
+            lane_word_t wb_data, mem_addr;
             logic regf_we;
-            logic [3:0] dmem_rmask, dmem_wmask;
-            logic [31:0] store_data, dmem_rdata;
-            logic [31:0] load_data;
+            lane_byte_mask_t dmem_rmask, dmem_wmask;
+            lane_word_t store_data, dmem_rdata;
+            lane_word_t load_data;
             //gpu signals
             warp_id_t warp_id;
             lane_mask_t active_mask;
