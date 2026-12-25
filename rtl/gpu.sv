@@ -7,22 +7,14 @@ import rv32i_types::*;
     output  logic   [31:0]  imem_addr,
     output  logic   [3:0]   imem_rmask,
     input   logic   [31:0]  imem_rdata,
-    input   logic           imem_resp,
-
-    output  logic   [31:0]  dmem_addr,
-    output  logic   [3:0]   dmem_rmask,
-    output  logic   [3:0]   dmem_wmask,
-    input   logic   [31:0]  dmem_rdata,
-    output  logic   [31:0]  dmem_wdata,
-    input   logic           dmem_resp
+    input   logic           imem_resp
 );
 
-logic global_stall, dmem_stall, dresp_check;
+logic global_stall, dmem_stall;
 logic [31:0] w_pc_next;
 logic completed, accept;
 logic [4:0]   rs1_s, rs2_s, rd_s;
 lane_word_t rs1_v, rs2_v, wb_data;
-logic [31:0] latched_rdata;
 logic load_hazard;
 // pipeline register declarations
 if_id_t if_id, if_id_next;
@@ -50,17 +42,11 @@ assign completed = !rst && id_ex.valid && !global_stall;
 assign w_pc_next = ex_mem_next.next_pc;
 
 always_ff @(posedge clk) begin
-        if (dmem_resp) begin
-        dresp_check <= '1;
-        latched_rdata <= dmem_rdata;
-    end if(~global_stall) begin
-        dresp_check <= '0;
-    end if (rst) begin
+    if (rst) begin
         if_id <= '0;
         id_ex <= '0;
         ex_mem <= '0;
         mem_wb <= '0;
-        dresp_check <= '0;
     end else begin
         if (~global_stall) begin
             if(load_hazard) begin
@@ -79,7 +65,6 @@ always_ff @(posedge clk) begin
 end
 
 
-assign dmem_stall = (~dresp_check & ~dmem_resp) & ex_mem.mem_check;
 assign global_stall = dmem_stall;
 logic pipeline_ready;
 assign pipeline_ready = !global_stall && !load_hazard && !rst;
@@ -139,14 +124,9 @@ execute s_execute (
     .tmc_mask(tmc_mask)
 );
 memory s_memory (
-    .dmem_addr  (dmem_addr),
-    .dmem_rmask (dmem_rmask),
-    .dmem_wmask (dmem_wmask),
-    .dmem_wdata (dmem_wdata),
-    .mem_rdata  (dmem_rdata),
-    .dmem_resp  (dmem_resp),
-    .latched_rdata(latched_rdata),
-    .dresp_check(dresp_check),
+    .clk(clk),
+    .rst(rst),
+    .dmem_stall(dmem_stall),
     .ex_mem (ex_mem),
     .mem_wb_next(mem_wb_next)
 );
