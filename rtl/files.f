@@ -9,3 +9,4 @@ rtl/writeback.sv
 rtl/gpu.sv
 rtl/warp_control.sv
 rtl/scratchpad.sv
+rtl/lsu.sv

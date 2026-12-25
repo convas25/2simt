@@ -9,6 +9,9 @@ package rv32i_types;
     localparam int MEM_SIZE_BYTES = 8192;
     localparam int WORDS_PER_BANK = MEM_SIZE_BYTES / (NUM_BANKS * (DATA_WIDTH / 8));
     localparam int ROW_WIDTH = $clog2(WORDS_PER_BANK);
+    localparam int BANK_ID_WIDTH = $clog2(NUM_BANKS);
+    localparam int LANE_ID_WIDTH = $clog2(NUM_LANES);
+    localparam int BYTE_OFFSET_WIDTH = $clog2(DATA_WIDTH / 8);
 
     typedef logic [WARP_ID_W-1:0] warp_id_t;
     typedef logic [NUM_LANES-1:0] lane_mask_t;
