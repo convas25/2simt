@@ -20,7 +20,7 @@ module cpu_tb;
     logic [31:0] instructions [WORDS];
     logic [31:0] data [WORDS];
 
-    cpu dut (.*);
+    gpu dut (.*);
 
     // Registered responses match the original CPU's memory interface timing.
     always @(posedge clk) begin
