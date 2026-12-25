@@ -10,11 +10,23 @@ import rv32i_types::*;
     input ex_mem_t ex_mem,
     output mem_wb_t mem_wb_next
 );  
-
+    // must undergo heavy redesign
+    /*
+    planned arch: divide memory into four independent banks
+    each bank can independently service one request per cycle
+    address breakdown:
+    31-13: upper bits
+    12-4: bank row
+    3-2: bank ID
+    1-0: byte offset
+    New components necessary:
+    Scratchpad to store data and service bank access
+    LSU to determine which lanes access which banks and tracks unfinished reqs
+    */
     logic [31:0] load_data;
     rv32i_opcode opcode;
     logic [2:0] funct3;
-    logic [31:0] wb_data;
+    lane_word_t wb_data;
     logic [31:0] inst, mem_addr, eff_addr, choose_rdata;
 
     assign choose_rdata = (dmem_resp) ? mem_rdata : latched_rdata;

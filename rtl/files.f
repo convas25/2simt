@@ -2,8 +2,10 @@ rtl/pkg/types.sv
 rtl/regfile.sv
 rtl/fetch.sv
 rtl/decode.sv
+rtl/execute_lane.sv
 rtl/execute.sv
 rtl/memory.sv
 rtl/writeback.sv
 rtl/gpu.sv
 rtl/warp_control.sv
+rtl/scratchpad.sv

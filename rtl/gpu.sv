@@ -19,10 +19,10 @@ import rv32i_types::*;
 
 logic global_stall, dmem_stall, dresp_check;
 logic [31:0] w_pc_next;
-logic branch_taken, completed, accept;
+logic completed, accept;
 logic [4:0]   rs1_s, rs2_s, rd_s;
-logic [31:0]  rs1_v, rs2_v;
-logic [31:0] wb_data, latched_rdata;
+lane_word_t rs1_v, rs2_v, wb_data;
+logic [31:0] latched_rdata;
 logic load_hazard;
 // pipeline register declarations
 if_id_t if_id, if_id_next;
@@ -45,13 +45,9 @@ assign load_hazard = (id_ex.valid && if_id.valid &&
     ((id_ex.rd_s == rs1_s) ||
     (id_ex.rd_s == rs2_s)));
 
-assign branch_taken = id_ex.valid & (
-    (id_ex.opcode == op_b_br && ex_mem_next.cmp_en) ||
-    id_ex.opcode == op_b_jal ||
-    id_ex.opcode == op_b_jalr);
 
 assign completed = !rst && id_ex.valid && !global_stall;
-assign w_pc_next = branch_taken ? ex_mem_next.eff_addr : (id_ex.pc + 32'd4);
+assign w_pc_next = ex_mem_next.next_pc;
 
 always_ff @(posedge clk) begin
         if (dmem_resp) begin
@@ -102,7 +98,8 @@ regfile regfile (
   .rs1_v   (rs1_v),
   .rs2_v   (rs2_v),
   .r_wid(if_id.warp_id),
-  .w_wid(mem_wb.warp_id)
+  .w_wid(mem_wb.warp_id),
+  .w_mask(mem_wb.active_mask)
 );
 
 fetch s_fetch (

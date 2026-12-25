@@ -3,11 +3,20 @@ package rv32i_types;
     localparam int NUM_LANES = 4;
     localparam int NUM_WARPS = 4;
     localparam int WARP_ID_W = (NUM_WARPS > 1) ? $clog2(NUM_WARPS) : 1;
+    // add new parameters for memory
+    localparam int NUM_BANKS = 4;
+    localparam int DATA_WIDTH = 32;
+    localparam int MEM_SIZE_BYTES = 8192;
+    localparam int WORDS_PER_BANK = MEM_SIZE_BYTES / (NUM_BANKS * (DATA_WIDTH / 8));
+    localparam int ROW_WIDTH = $clog2(WORDS_PER_BANK);
 
     typedef logic [WARP_ID_W-1:0] warp_id_t;
     typedef logic [NUM_LANES-1:0] lane_mask_t;
     typedef logic [NUM_LANES-1:0][3:0] lane_byte_mask_t;
     typedef logic [NUM_LANES-1:0][31:0] lane_word_t;
+    typedef logic [NUM_BANKS-1:0][DATA_WIDTH-1:0] bank_word_t;
+    typedef logic [NUM_BANKS-1:0][ROW_WIDTH-1:0] bank_row_t;
+    typedef logic [NUM_BANKS-1:0][(DATA_WIDTH/8)-1:0] bank_byte_mask_t;
 
     typedef enum logic [6:0] {
         op_b_lui       = 7'b0110111, // load upper immediate (U type)

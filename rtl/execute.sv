@@ -23,6 +23,32 @@ import rv32i_types::*;
   assign opcode = id_ex.opcode;
   assign funct3 = inst[14:12];
   assign pc = id_ex.pc;
+  
+  // generate each execution lane
+  generate
+    for(genvar i = 0; i < NUM_LANES; i++) begin : exec_lanes
+      execute_lane #(
+        .LANE_ID(i)
+      ) lane (
+        .id_ex(id_ex),
+        .ex_mem(ex_mem),
+        .mem_wb(mem_wb),
+        .rs1_v(rs1_v[i]),
+        .rs2_v(rs2_v[i]),
+        .rs1_vnew(rs1_vnew[i]),
+        .rs2_vnew(rs2_vnew[i]),
+        .wb_data(wb_data[i]),
+        .mem_addr(mem_addr[i]),
+        .eff_addr(eff_addr[i]),
+        .store_data(store_data[i]),
+        .mem_rmask(mem_rmask[i]),
+        .mem_wmask(mem_wmask[i]),
+        .cmp_en(cmp_en[i]),
+        .mem_check(mem_check[i])
+      );
+    end
+  endgenerate
+
 
   always_comb begin
     op1 = '0;
