@@ -27,8 +27,8 @@ warp_state_t s_warp_state;
 logic s_warp_ready;
 // execute routing for simt instructions
 logic [31:0] wspawn_count, wspawn_pc;
-logic wspawn_en, tmc_en;
-lane_mask_t tmc_mask;
+logic wspawn_en, tmc_en, split_en, join_en;
+lane_mask_t tmc_mask, then_mask, else_mask;
 
 
 assign load_hazard = (id_ex.valid && if_id.valid &&
@@ -121,7 +121,11 @@ execute s_execute (
     .wspawn_pc(wspawn_pc),
     .wspawn_en(wspawn_en),
     .tmc_en(tmc_en),
-    .tmc_mask(tmc_mask)
+    .tmc_mask(tmc_mask),
+    .split_en(split_en),
+    .join_en(join_en),
+    .then_mask(then_mask),
+    .else_mask(else_mask)
 );
 memory s_memory (
     .clk(clk),
@@ -150,6 +154,10 @@ warp_control warp_controller (
     .wspawn_pc(wspawn_pc),
     .wspawn_en(wspawn_en),
     .tmc_en(tmc_en),
-    .tmc_mask(tmc_mask)
+    .tmc_mask(tmc_mask),
+    .split_en(split_en),
+    .join_en(join_en),
+    .then_mask(then_mask),
+    .else_mask(else_mask)
 );
 endmodule : gpu

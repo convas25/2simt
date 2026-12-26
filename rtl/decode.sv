@@ -85,11 +85,11 @@ always_comb begin
                     rs1_s  = inst[19:15];
                     rs2_s  = inst[24:20];
                 end
-                simt_f3_tmc: begin
+                simt_f3_tmc, simt_f3_split: begin
                     rs1_s  = inst[19:15];
                     rs2_s  = '0;
                 end
-                simt_f3_wid, simt_f3_lid: begin
+                simt_f3_join, simt_f3_wid, simt_f3_lid: begin
                     rs1_s  = '0;
                     rs2_s  = '0;
                 end

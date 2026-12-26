@@ -7,8 +7,8 @@ import rv32i_types::*;
     input mem_wb_t mem_wb,
     input lane_word_t rs1_v, rs2_v,
     output logic [31:0] wspawn_count, wspawn_pc,
-    output logic wspawn_en, tmc_en,
-    output lane_mask_t tmc_mask
+    output logic wspawn_en, tmc_en, split_en, join_en,
+    output lane_mask_t tmc_mask, then_mask, else_mask
 
 );
 
@@ -23,7 +23,7 @@ import rv32i_types::*;
   assign opcode = id_ex.opcode;
   assign funct3 = inst[14:12];
   assign pc = id_ex.pc;
-  
+
   // generate each execution lane
   generate
     for(genvar i = 0; i < NUM_LANES; i++) begin : exec_lanes
@@ -68,7 +68,11 @@ import rv32i_types::*;
     wspawn_pc = '0;
     wspawn_count = '0;
     tmc_en = '0;
+    split_en = '0;
+    join_en = '0;
     tmc_mask = '0;
+    then_mask = '0;
+    else_mask = '0;
     unique case (opcode)
       op_b_vortex: begin
         // add support for new instructions based on funct3
@@ -83,8 +87,23 @@ import rv32i_types::*;
             wspawn_pc = op2;
           end
           simt_f3_join: begin
+            if(id_ex.valid) begin
+              join_en = '1;
+            end
           end
           simt_f3_split: begin
+            if(id_ex.valid) begin
+              split_en = '1;
+              for(int l = 0; l < NUM_LANES; l++) begin
+                if(id_ex.active_mask[l]) begin
+                  if(|rs1_vnew[l]) begin
+                    then_mask[l] = '1;
+                  end else begin
+                    else_mask[l] = '1;
+                  end
+                end
+              end
+            end
           end
           simt_f3_bar: begin
           end

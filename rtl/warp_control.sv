@@ -9,13 +9,16 @@ import rv32i_types::*;
     output warp_id_t selected_warp_id,
     output logic selected_warp_ready,
     input logic [31:0] wspawn_count, wspawn_pc,
-    input logic wspawn_en, tmc_en,
-    input lane_mask_t tmc_mask
+    input logic wspawn_en, tmc_en, split_en, join_en,
+    input lane_mask_t tmc_mask, then_mask, else_mask
 );
     warp_state_t warps [NUM_WARPS];
     // round robin arbitration for warp selection
     warp_id_t next_start;
     int unsigned candidate;
+    // divergence stack signal declarations
+    logic [$clog2(STACK_DEPTH + 1) - 1:0] stack_p [NUM_WARPS];
+    div_stack_entry_t divergence_stack [NUM_WARPS][STACK_DEPTH];
     always_comb begin
         selected_warp_ready = 1'b0;
         selected_warp_id = '0;
@@ -47,6 +50,7 @@ import rv32i_types::*;
         // all others are zeroed out
         if(rst) begin
             for(int i = 0; i < NUM_WARPS; i++) begin
+                stack_p[i] <= '0;
                 if(i == 0) begin
                     warps[i].valid <= '1;
                     warps[i].stalled <= '0;
@@ -79,6 +83,39 @@ import rv32i_types::*;
                 if(tmc_en) begin
                     if(tmc_mask == '0) warps[completed_warp_id].valid <= '0;
                     warps[completed_warp_id].active_mask <= tmc_mask;
+                end
+                if(split_en) begin
+                    if(int'(stack_p[completed_warp_id]) < STACK_DEPTH) begin
+                        if(|then_mask && |else_mask) begin
+                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].original_mask
+                            <= warps[completed_warp_id].active_mask;
+                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].else_mask
+                            <= else_mask;
+                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].else_pc
+                            <= next_pc;
+                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].else_pending
+                            <= 1'b1;
+                            stack_p[completed_warp_id] <= stack_p[completed_warp_id] + 1'b1;
+                            warps[completed_warp_id].active_mask <= then_mask;
+                        end else begin
+                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].original_mask
+                            <= warps[completed_warp_id].active_mask;
+                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].else_pending <= 0;
+                            stack_p[completed_warp_id] <= stack_p[completed_warp_id] + 1'b1;
+                        end
+                    end
+                end
+                if(join_en) begin
+                    if(stack_p[completed_warp_id] > 0) begin
+                        if(divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].else_pending) begin
+                            warps[completed_warp_id].active_mask <= divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].else_mask;
+                            warps[completed_warp_id].pc <= divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].else_pc;
+                            divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].else_pending <= '0;
+                        end else begin
+                            warps[completed_warp_id].active_mask <= divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].original_mask;
+                            stack_p[completed_warp_id] <= stack_p[completed_warp_id] - 1;
+                        end
+                    end
                 end
             end
         end

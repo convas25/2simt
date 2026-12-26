@@ -12,6 +12,7 @@ package rv32i_types;
     localparam int BANK_ID_WIDTH = $clog2(NUM_BANKS);
     localparam int LANE_ID_WIDTH = $clog2(NUM_LANES);
     localparam int BYTE_OFFSET_WIDTH = $clog2(DATA_WIDTH / 8);
+    localparam int STACK_DEPTH = 4;
 
     typedef logic [WARP_ID_W-1:0] warp_id_t;
     typedef logic [NUM_LANES-1:0] lane_mask_t;
@@ -170,4 +171,11 @@ package rv32i_types;
             logic [31:0] pc;
             lane_mask_t active_mask;
         } warp_state_t;
+
+        typedef struct packed {
+            lane_mask_t original_mask;
+            lane_mask_t else_mask;
+            logic [31:0] else_pc;
+            logic else_pending;
+        } div_stack_entry_t;
 endpackage : rv32i_types
