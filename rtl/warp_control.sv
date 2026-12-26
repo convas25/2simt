@@ -19,6 +19,12 @@ import rv32i_types::*;
     // divergence stack signal declarations
     logic [$clog2(STACK_DEPTH + 1) - 1:0] stack_p [NUM_WARPS];
     div_stack_entry_t divergence_stack [NUM_WARPS][STACK_DEPTH];
+    localparam int STACK_IDX_W = (STACK_DEPTH > 1) ? $clog2(STACK_DEPTH) : 1;
+    logic [STACK_IDX_W-1:0] push_idx, pop_idx;
+
+    assign push_idx = STACK_IDX_W'(stack_p[completed_warp_id]);
+    assign pop_idx = STACK_IDX_W'(stack_p[completed_warp_id] - 1'b1);
+
     always_comb begin
         selected_warp_ready = 1'b0;
         selected_warp_id = '0;
@@ -87,32 +93,32 @@ import rv32i_types::*;
                 if(split_en) begin
                     if(int'(stack_p[completed_warp_id]) < STACK_DEPTH) begin
                         if(|then_mask && |else_mask) begin
-                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].original_mask
+                            divergence_stack[completed_warp_id][push_idx].original_mask
                             <= warps[completed_warp_id].active_mask;
-                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].else_mask
+                            divergence_stack[completed_warp_id][push_idx].else_mask
                             <= else_mask;
-                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].else_pc
+                            divergence_stack[completed_warp_id][push_idx].else_pc
                             <= next_pc;
-                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].else_pending
+                            divergence_stack[completed_warp_id][push_idx].else_pending
                             <= 1'b1;
                             stack_p[completed_warp_id] <= stack_p[completed_warp_id] + 1'b1;
                             warps[completed_warp_id].active_mask <= then_mask;
                         end else begin
-                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].original_mask
+                            divergence_stack[completed_warp_id][push_idx].original_mask
                             <= warps[completed_warp_id].active_mask;
-                            divergence_stack[completed_warp_id][stack_p[completed_warp_id]].else_pending <= 0;
+                            divergence_stack[completed_warp_id][push_idx].else_pending <= 0;
                             stack_p[completed_warp_id] <= stack_p[completed_warp_id] + 1'b1;
                         end
                     end
                 end
                 if(join_en) begin
                     if(stack_p[completed_warp_id] > 0) begin
-                        if(divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].else_pending) begin
-                            warps[completed_warp_id].active_mask <= divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].else_mask;
-                            warps[completed_warp_id].pc <= divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].else_pc;
-                            divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].else_pending <= '0;
+                        if(divergence_stack[completed_warp_id][pop_idx].else_pending) begin
+                            warps[completed_warp_id].active_mask <= divergence_stack[completed_warp_id][pop_idx].else_mask;
+                            warps[completed_warp_id].pc <= divergence_stack[completed_warp_id][pop_idx].else_pc;
+                            divergence_stack[completed_warp_id][pop_idx].else_pending <= '0;
                         end else begin
-                            warps[completed_warp_id].active_mask <= divergence_stack[completed_warp_id][stack_p[completed_warp_id] - 1].original_mask;
+                            warps[completed_warp_id].active_mask <= divergence_stack[completed_warp_id][pop_idx].original_mask;
                             stack_p[completed_warp_id] <= stack_p[completed_warp_id] - 1;
                         end
                     end

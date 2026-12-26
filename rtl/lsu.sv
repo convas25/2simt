@@ -60,8 +60,8 @@ import rv32i_types::*;
             assign req[b][l] = pending_mask[l] & (lane_bank[l] == b);
         end
         assign higher_pri_req[b][0] = 1'b0; // lane 0 has highest priority
-        for(genvar l = 0; l < NUM_LANES - 1; l++) begin : gen_mask
-            assign higher_pri_req[b][l+1] = higher_pri_req[b][l] | req[b][l];
+        for(genvar l = 1; l < NUM_LANES; l++) begin : gen_mask
+            assign higher_pri_req[b][l] = |req[b][l-1:0];
         end
         assign gnt[b] = req[b] & ~higher_pri_req[b];
     end

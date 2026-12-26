@@ -122,12 +122,6 @@ always_comb begin
     aluop = alu_op_add;
     use_cmpop = 1'b0;
     cmpop = branch_f3_beq;
-    mem_addr = '0;
-    eff_addr = '0;
-    mem_rmask = 4'd0;
-    mem_wmask = 4'd0;
-    mem_wdata = '0;
-    mem_check = '0;
     unique case (opcode)
       op_b_reg: begin // R-type
         unique case (arith_f3_t'(funct3))
@@ -167,8 +161,23 @@ always_comb begin
           default: aluop = alu_op_add;
         endcase
       end
+      op_b_br: begin
+        use_cmpop = 1'b1;
+        cmpop = branch_f3_t'(funct3);
+      end
+      default: begin end
+    endcase
+end
+
+always_comb begin
+    mem_addr = '0;
+    eff_addr = '0;
+    mem_rmask = 4'd0;
+    mem_wmask = 4'd0;
+    mem_wdata = '0;
+    mem_check = '0;
+    unique case (opcode)
       op_b_load: begin // Load-type
-        aluop = alu_op_add;
         eff_addr = alu_result;
         mem_addr = {eff_addr[31:2], 2'b00};
         if(id_ex.valid && id_ex.active_mask[LANE_ID]) begin
@@ -185,7 +194,6 @@ always_comb begin
         end
       end
       op_b_store: begin // Store-type
-        aluop = alu_op_add;
         eff_addr = alu_result;
         mem_addr = {eff_addr[31:2], 2'b00};
         if(id_ex.valid && id_ex.active_mask[LANE_ID]) begin
@@ -220,21 +228,10 @@ always_comb begin
       op_b_jalr: begin
         eff_addr = alu_result & 32'hfffffffe;
       end
-      op_b_br: begin
-        eff_addr = pc + imm_val;
-        use_cmpop = 1'b1;
-        cmpop = branch_f3_t'(funct3);
-      end
-
-      op_b_auipc: begin
-        aluop = alu_op_add;
-      end
-
-      default: begin
-        aluop = alu_op_add;
-      end
+      op_b_br: eff_addr = pc + imm_val;
+      default: begin end
     endcase
-  end
+end
   // OPERATIONS
 always_comb begin
     unique case (aluop)
